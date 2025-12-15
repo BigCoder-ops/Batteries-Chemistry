@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integrated Battery Strategy: Core Materials & Global Response</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Plotly.js for 3D Chemical Models (Stable WebGL alternative to Three.js) -->
+    <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: Dark Mode - High Contrast Energy -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'app-bg': '#1f2937', // Gray-800 (Dark Blue/Gray)
+                        'surface-bg': '#111827', // Gray-900 (Deep Navy)
+                        'energy-accent': '#22d3ee', // Cyan-400 (For Li+ movement)
+                        'critical-red': '#ef4444', // Red-500
+                        'geo-accent': '#fbbf24', // Amber-400
+                        'eco-accent': '#34d399', // Emerald-400
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Shared Styles */
+        .material-card {
+            transition: all 0.3s ease-in-out;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+        }
+        .material-card:hover {
+            transform: translateY(-3px); /* Subtle hover lift */
+            box-shadow: 0 0 15px rgba(34, 211, 238, 0.5); /* Stronger Cyan Glow on hover */
+            border-left: 4px solid #22d3ee;
+        }
+        .card-active {
+            border-left: 4px solid #22d3ee; /* Cyan-400 */
+            background-color: #374151; /* Gray-700 */
+        }
+        
+        /* Cell Diagram Styling */
+        .cell-component {
+            position: relative;
+            z-index: 10;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            color: #d1d5db; /* Gray-300 */
+        }
+        .cell-component:hover {
+            opacity: 0.9;
+            box-shadow: inset 0 0 10px #22d3ee;
+        }
+
+        .anode { background-color: #4b5563; } /* Gray-600 */
+        .cathode { background-color: #b91c1c; } /* Red-700 */
+        .separator { background-color: rgba(34, 211, 238, 0.1); } /* Light Cyan Overlay */
+        
+        .diagram-wrapper {
+            max-width: 450px;
+            margin: 0 auto;
+            position: relative;
+        }
+        
+        /* Lithium Ion Simulation Styling (Key changes for dynamic flow) */
+        .li-ion {
+            width: 8px;
+            height: 8px;
+            background-color: #22d3ee; /* Cyan */
+            border-radius: 50%;
+            position: absolute;
+            z-index: 50;
+        }
+        
+        .e-flow {
+            position: absolute;
+            top: 20px; /* Above the battery cell */
+            left: 10%;
+            width: 80%;
+            height: 4px;
+            background: linear-gradient(to right, transparent, #34d399, transparent); /* Green glow for electrons */
+            border-radius: 2px;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.5s;
+            box-shadow: 0 0 8px #34d399; /* Electron glow effect */
+        }
+
+        /* Chart Container Utility Class */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px; 
+            max-height: 400px;
+        }
+
+        /* 3D Model Container */
+        #model-container {
+            width: 100%;
+            height: 300px; /* Increased height for better Plotly view */
+            background-color: #111827; /* surface-bg */
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #374151;
+        }
+        
+        html { scroll-behavior: smooth; }
+
+        /* Global Search Results Chat Styling */
+        #search-results-chat {
+            max-height: 300px;
+            overflow-y: auto;
+            border-bottom: 1px solid #374151;
+            padding: 10px;
+        }
+        .chat-message {
+            margin-bottom: 8px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            max-width: 95%;
+        }
+        .user-query {
+            background-color: #22d3ee20;
+            color: #22d3ee;
+            align-self: flex-end;
+            margin-left: auto;
+        }
+        .ai-response {
+            background-color: #374151;
+            color: #d1d5db;
+            margin-right: auto;
+        }
+    </style>
+
+    <!-- Application Structure Plan: (Same logical structure, new visual theme) -->
+    <!-- Visualization & Content Choices: (Updated with Plotly) -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-surface-bg text-gray-100 antialiased font-sans">
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-surface-bg/90 backdrop-blur-md border-b border-gray-700 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <span class="text-xl font-bold tracking-tight text-energy-accent">🔋 Global Battery Strategy</span>
+                </div>
+                <div class="hidden sm:flex space-x-8 items-center">
+                    <a href="#core" class="text-sm font-medium text-gray-400 hover:text-energy-accent transition-colors">Technical Core</a>
+                    <a href="#tech_compare" class="text-sm font-medium text-gray-400 hover:text-energy-accent transition-colors">Next-Gen Tech</a>
+                    <a href="#geopolitics" class="text-sm font-medium text-gray-400 hover:text-energy-accent transition-colors">CRMA Targets</a>
+                    <a href="#circularity" class="text-sm font-medium text-gray-400 hover:text-energy-accent transition-colors">Circularity</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+
+        <!-- Hero Section -->
+        <section id="hero" class="mb-16 text-center">
+             <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold text-gray-50 tracking-tight mb-4">
+                From Atoms to Policy: <br class="hidden sm:block" />
+                Securing the <span class="text-energy-accent">Battery Future</span>
+            </h1>
+            <p class="text-lg sm:text-xl text-gray-400 max-w-4xl mx-auto leading-relaxed">
+                Explore the foundational material challenges of Lithium-Ion Batteries and the three strategic pillars required 
+                for a low-carbon and geopolitically sustainable supply chain.
+            </p>
+
+            <!-- Global Search Bar (Conversational AI) -->
+            <div class="mt-8 max-w-2xl mx-auto bg-gray-800 rounded-xl shadow-2xl">
+                <div id="search-results-chat">
+                    <div class="chat-message ai-response text-sm">
+                        Hello! I am your Strategic Assistant. Ask me anything about critical battery materials, Li-ion flow simulation, or the CRMA targets.
+                    </div>
+                </div>
+                <div class="p-3 flex space-x-2 border-t border-gray-700">
+                    <input type="text" id="global-search-input" placeholder="Ask your question, e.g., 'What is Sodium-ion?'" 
+                           class="flex-grow p-2 rounded-lg bg-gray-700 text-gray-200 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-geo-accent text-sm" 
+                           onkeydown="if(event.key === 'Enter') handleGlobalSearch()">
+                    <button onclick="handleGlobalSearch()" id="global-search-btn" 
+                            class="py-2 px-4 rounded-lg font-semibold bg-geo-accent text-surface-bg hover:bg-amber-500 transition-colors flex items-center justify-center">
+                        <div id="search-spinner" class="hidden animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Ask
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ========================================================================================= -->
+        <!-- PILLAR I: TECHNICAL CORE (THE PROBLEM) -->
+        <!-- ========================================================================================= -->
+        <section id="core" class="mb-20 pt-8">
+            <h2 class="text-3xl font-bold text-gray-50 mb-8 border-b-4 border-energy-accent/50 pb-2">I. Technical Core: Anatomy & Criticality</h2>
+            <p class="text-gray-400 mb-10 max-w-4xl">
+                The strategic challenge begins at the molecular level. Understanding which materials are critical and why—due to their function, scarcity, or geopolitical concentration—is the starting point for effective policy response.
+            </p>
+            
+            
+            <!-- 1.1 LIB Anatomy (Immersive Cross-Section) -->
+            <h3 class="text-2xl font-semibold text-gray-50 mb-6 border-b border-gray-700 pb-2">1.1 Interactive LIB Cross-Section (Charge/Discharge Flow)</h3>
+            
+            <div class="grid md:grid-cols-3 gap-8 items-start mb-16">
+                
+                <!-- Diagram (Visual Interaction) -->
+                <div class="md:col-span-1 diagram-wrapper p-4 bg-app-bg rounded-xl shadow-2xl border border-gray-700">
+                    <div id="battery-cell-container" class="relative h-64 flex flex-col justify-center rounded-lg overflow-hidden border-2 border-gray-600 shadow-inner">
+                        <div class="h-4 bg-gray-600 flex items-center justify-center text-xs text-gray-300">Negative Terminal (-)</div> 
+                        
+                        <!-- Electron Flow indicator (Top of cell) -->
+                        <div id="e-flow-indicator" class="e-flow"></div>
+
+                        <!-- Anode Layer -->
+                        <div id="comp-anode" onclick="showComponentDetail('anode')" class="cell-component anode h-20 flex items-center justify-center text-xs font-semibold">Anode (Graphite/Copper)</div>
+                        
+                        <!-- Separator/Electrolyte Layer -->
+                        <div id="comp-separator" onclick="showComponentDetail('separator')" class="cell-component separator h-6 flex items-center justify-center text-xs font-medium">Separator (Electrolyte)</div>
+                        
+                        <!-- Cathode Layer -->
+                        <div id="comp-cathode" onclick="showComponentDetail('cathode')" class="cell-component cathode h-20 flex items-center justify-center text-xs font-semibold">Cathode (NMC/Aluminum)</div>
+                        
+                        <div class="h-4 bg-red-800 flex items-center justify-center text-xs text-gray-300">Positive Terminal (+)</div>
+                        
+                        <!-- Li+ Ions are generated/managed by JS -->
+                    </div>
+
+                    <button id="charge-toggle" onclick="startFlow('discharge')" class="mt-4 w-full py-2 rounded-lg font-semibold bg-energy-accent text-surface-bg hover:bg-cyan-500 transition-colors">
+                        ▶️ Start Discharge (Energy Production)
+                    </button>
+                    <p id="charge-status" class="text-center text-xs mt-2 text-energy-accent">Simulation stopped. Click to start discharge.</p>
+                </div>
+
+                <!-- Description Panel -->
+                <div class="md:col-span-2 bg-app-bg p-6 rounded-xl shadow-lg border border-gray-700 min-h-[250px]">
+                    <h4 id="comp-title" class="text-xl font-bold text-gray-50 mb-3 flex items-center">
+                        <span id="comp-icon" class="text-2xl mr-2 text-energy-accent">⚡</span> Select a Component
+                    </h4>
+                    <p id="comp-desc" class="text-gray-400 leading-relaxed mb-4">
+                        Click on the Anode, Cathode, or Separator in the diagram to explore the key materials and their functions.
+                    </p>
+                    <div class="mt-4 pt-4 border-t border-gray-700">
+                        <h5 class="font-semibold text-gray-300">Key Materials:</h5>
+                        <ul id="comp-materials" class="list-disc list-inside text-sm text-gray-400 space-y-1 mt-2"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1.2 CRM Dashboard -->
+            <h3 class="text-2xl font-semibold text-gray-50 mb-6 border-b border-gray-700 pb-2">1.2 Critical Raw Materials Analysis</h3>
+            
+            <div class="grid lg:grid-cols-5 gap-6">
+                
+                <!-- Left: CRM List -->
+                <div class="lg:col-span-2 space-y-3">
+                    <div onclick="showCrmDetail('lithium')" id="crm-lithium" class="material-card card-active bg-app-bg p-4 rounded-xl shadow-md border border-gray-700">
+                        <h4 class="font-bold text-gray-50">Lithium (Li)</h4>
+                        <p class="text-xs text-gray-400">The Ion Carrier</p>
+                    </div>
+                    <div onclick="showCrmDetail('cobalt')" id="crm-cobalt" class="material-card bg-app-bg p-4 rounded-xl shadow-md border border-gray-700">
+                        <h4 class="font-bold text-gray-50">Cobalt (Co)</h4>
+                        <p class="text-xs text-gray-400">The Stabilizer</p>
+                    </div>
+                    <div onclick="showCrmDetail('nickel')" id="crm-nickel" class="material-card bg-app-bg p-4 rounded-xl shadow-md border border-gray-700">
+                        <h4 class="font-bold text-gray-50">Nickel (Ni)</h4>
+                        <p class="text-xs text-gray-400">The Energy Booster</p>
+                    </div>
+                    <div onclick="showCrmDetail('graphite')" id="crm-graphite" class="material-card bg-app-bg p-4 rounded-xl shadow-md border border-gray-700">
+                        <h4 class="font-bold text-gray-50">Graphite (C)</h4>
+                        <p class="text-xs text-gray-400">The Anode Host</p>
+                    </div>
+                </div>
+
+                <!-- Right: CRM Detail Panel -->
+                <div class="lg:col-span-3 bg-app-bg p-6 rounded-xl shadow-lg border border-gray-700">
+                    <h4 class="text-xl font-bold text-gray-50 mb-4 flex items-center">
+                        <span id="crm-detail-icon" class="text-3xl mr-3 text-energy-accent"></span> 
+                        <span id="crm-detail-element">Lithium (Li)</span> Detail
+                    </h4>
+
+                    <!-- Tabs -->
+                    <div class="flex border-b border-gray-700 mb-4">
+                        <button onclick="switchCrmTab('role')" id="tab-role" class="px-4 py-2 text-sm font-medium text-energy-accent border-b-2 border-energy-accent">Role in Battery</button>
+                        <button onclick="switchCrmTab('criticality')" id="tab-criticality" class="px-4 py-2 text-sm font-medium text-gray-400 hover:text-gray-200 hover:border-b-2 hover:border-gray-600">Criticality & Geopolitics</button>
+                        <button onclick="switchCrmTab('source')" id="tab-source" class="px-4 py-2 text-sm font-medium text-gray-400 hover:text-gray-200 hover:border-b-2 hover:border-gray-600">Source & Processing</button>
+                        <button onclick="switchCrmTab('impact')" id="tab-impact" class="px-4 py-2 text-sm font-medium text-gray-400 hover:text-gray-200 hover:border-b-2 hover:border-gray-600">Impact & Key Compound</button>
+                    </div>
+
+                    <!-- Dynamic Content -->
+                    <div id="crm-content" class="min-h-[200px] text-gray-400 leading-relaxed text-sm"></div>
+                    
+                    <!-- Gemini Feature 1: Criticality Summary -->
+                    <button onclick="analyzeCriticality()" id="analyze-btn" class="mt-4 w-full py-2 rounded-lg font-semibold bg-energy-accent text-surface-bg hover:bg-cyan-500 transition-colors flex items-center justify-center">
+                        <span class="mr-2">✨ Analyze Criticality</span>
+                        <div id="analyze-spinner" class="hidden animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    </button>
+                    <div id="analysis-result" class="mt-4 p-3 bg-gray-700 rounded-lg text-xs text-gray-300 hidden"></div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- ========================================================================================= -->
+        <!-- PILLAR II: STRATEGIC RESPONSE (THE SOLUTION) -->
+        <!-- ========================================================================================= -->
+        <section id="strategy" class="bg-app-bg rounded-xl p-6 sm:p-10 border border-gray-700 shadow-xl">
+            <h2 class="text-3xl font-bold text-gray-50 mb-8 border-b-4 border-eco-accent/50 pb-2">II. Strategic Response: Low-Carbon & Resilience</h2>
+            <p class="text-gray-400 mb-10 max-w-4xl">
+                The global response must encompass technological diversification to reduce material dependence, geopolitical mandates for secure sourcing, and maximizing resource efficiency through circularity.
+            </p>
+
+            <!-- 2.1 Technology & Decarbonization -->
+            <h3 id="tech_compare" class="text-2xl font-semibold text-gray-50 mb-6 border-b border-gray-700 pb-2">2.1 Pillar: Next-Generation Technology Comparison</h3>
+            
+            <div class="grid lg:grid-cols-2 gap-12 items-start mb-16">
+                
+                <!-- Left: Comparative Chart -->
+                <div class="bg-surface-bg rounded-2xl p-6 border border-gray-700">
+                    <h4 class="text-lg font-semibold text-gray-50 mb-2">Li-ion (NMC) vs. Na-ion Benchmarks (Normalized Score 1-10)</h4>
+                    <p class="text-xs text-gray-400 mb-6">Compare conventional technology against the geopolitically superior alternative.</p>
+
+                    <div class="chart-container h-80">
+                        <canvas id="techCompareChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Right: Carbon Chart -->
+                <div class="bg-surface-bg rounded-2xl p-6 border border-gray-700">
+                    <h4 class="text-lg font-semibold text-gray-50 mb-2">Manufacturing Carbon Footprint Reduction</h4>
+                    <p class="text-xs text-gray-400 mb-6">Emissions split between materials/transport and electricity source.</p>
+                    
+                    <div class="chart-container h-80">
+                        <canvas id="carbonChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2.2 Geopolitical Resilience -->
+            <h3 id="geopolitics" class="text-2xl font-semibold text-gray-50 mb-6 border-b border-gray-700 pb-2 pt-8">2.2 Pillar: Geopolitical Resilience (Source Phase)</h3>
+            <p class="text-gray-400 mb-8">
+                Binding targets, modeled after the EU Critical Raw Materials Act (CRMA), are essential to localize the supply chain and reduce single-country dependencies.
+            </p>
+            
+            <!-- Targets Dashboard -->
+            <div class="grid md:grid-cols-4 gap-8 mb-16 items-start">
+                
+                <!-- Gauge 1: Extraction -->
+                <div class="bg-app-bg p-6 rounded-2xl shadow-sm border border-gray-700 flex flex-col items-center">
+                    <h5 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Domestic Extraction</h5>
+                    <div class="relative w-32 h-32">
+                        <canvas id="gaugeExtraction"></canvas>
+                        <div class="absolute inset-0 flex items-center justify-center flex-col">
+                            <span class="text-2xl font-bold text-geo-accent">10%</span>
+                            <span class="text-xs text-gray-500">Target</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gauge 2: Processing -->
+                <div class="bg-app-bg p-6 rounded-2xl shadow-sm border border-gray-700 flex flex-col items-center">
+                    <h5 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Processing Capacity</h5>
+                    <div class="relative w-32 h-32">
+                        <canvas id="gaugeProcessing"></canvas>
+                        <div class="absolute inset-0 flex items-center justify-center flex-col">
+                            <span class="text-2xl font-bold text-energy-accent">40%</span>
+                            <span class="text-xs text-gray-500">Target</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gauge 3: Recycling -->
+                <div class="bg-app-bg p-6 rounded-2xl shadow-sm border border-gray-700 flex flex-col items-center">
+                    <h5 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Recycling Capacity</h5>
+                    <div class="relative w-32 h-32">
+                        <canvas id="gaugeRecycling"></canvas>
+                        <div class="absolute inset-0 flex items-center justify-center flex-col">
+                            <span class="text-2xl font-bold text-eco-accent">25%</span>
+                            <span class="text-xs text-gray-500">Target</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Diversification Threshold Visualization -->
+                <div class="bg-app-bg p-6 rounded-2xl shadow-sm border border-gray-700 flex flex-col justify-between h-full">
+                    <h5 class="text-sm font-bold text-gray-50 uppercase tracking-wider mb-4">Single-Country Dependence Cap</h5>
+                    <div class="w-full bg-gray-600 rounded-full h-4 relative">
+                        <!-- Current High Risk (75%) -->
+                        <div class="bg-critical-red h-4 rounded-full" style="width: 75%"></div> 
+                        <!-- 65% Limit Marker -->
+                        <div class="absolute top-0 bottom-0 w-0.5 bg-gray-50 border-l border-dashed border-gray-50" style="left: 65%"></div>
+                        <div class="absolute -top-6 left-[60%] text-xs font-bold text-gray-50">65% Limit</div>
+                    </div>
+                    <p class="text-center text-xs text-gray-400 mt-6">Mandate: Dependence on any one third country must not exceed 65% of total supply.</p>
+                </div>
+            </div>
+
+            <!-- Gemini Feature 2: Strategy Brainstorm -->
+            <div class="bg-surface-bg p-6 rounded-2xl border border-gray-700 mt-8">
+                <h4 class="text-lg font-bold text-gray-50 mb-3 flex items-center">
+                    <span class="text-geo-accent mr-2">✨</span> Resilience Strategy Brainstorm
+                </h4>
+                <p class="text-gray-400 mb-4 text-sm">
+                    Use AI to generate concrete ideas to reach localization targets (Extraction/Processing) for the selected material.
+                </p>
+                <div class="flex space-x-4 mb-4">
+                    <select id="material-select" class="bg-gray-700 text-gray-200 p-2 rounded-lg text-sm flex-1 border border-gray-600">
+                        <option value="Lithium">Lithium (Li)</option>
+                        <option value="Cobalt">Cobalt (Co)</option>
+                        <option value="Nickel">Nickel (Ni)</option>
+                        <option value="Graphite">Graphite (C)</option>
+                    </select>
+                    <button onclick="brainstormStrategy()" id="brainstorm-btn" class="py-2 px-4 rounded-lg font-semibold bg-geo-accent text-surface-bg hover:bg-amber-500 transition-colors flex items-center justify-center">
+                        <span class="mr-2">✨ Brainstorm Solutions</span>
+                        <div id="brainstorm-spinner" class="hidden animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    </button>
+                </div>
+                <div id="brainstorm-result" class="mt-4 p-3 bg-gray-700 rounded-lg text-xs text-gray-300 hidden whitespace-pre-wrap"></div>
+            </div>
+
+
+            <!-- 2.3 Circular Economy -->
+            <h3 id="circularity" class="text-2xl font-semibold text-gray-50 mb-6 border-b border-gray-700 pb-2 pt-8">2.3 Pillar: Circular Economy (Loop Phase)</h3>
+            <p class="text-gray-400 mb-8">
+                A circular approach is vital to minimize material use and spread the carbon footprint over a longer product lifecycle. Click a step to see its enabling policy tool and mandated targets.
+            </p>
+
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Interactive List -->
+                <div class="space-y-2">
+                    <div onclick="showCircularDetail('reuse')" class="step-card step-active bg-app-bg" id="step-reuse">
+                        <div class="flex items-center">
+                            <div class="bg-emerald-700 text-eco-accent p-2 rounded-lg mr-4 text-xl">🔋</div>
+                            <div>
+                                <h5 class="font-bold text-gray-50">Second-Life Reuse</h5>
+                                <p class="text-sm text-gray-400">Diverting retired EV batteries to grid storage.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div onclick="showCircularDetail('recycling')" class="step-card bg-app-bg" id="step-recycling">
+                        <div class="flex items-center">
+                            <div class="bg-emerald-700 text-eco-accent p-2 rounded-lg mr-4 text-xl">🔨</div>
+                            <div>
+                                <h5 class="font-bold text-gray-50">Enhanced Recycling</h5>
+                                <p class="text-sm text-gray-400">Improving recovery rates for Lithium and Cobalt.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div onclick="showCircularDetail('content')" class="step-card bg-app-bg" id="step-content">
+                        <div class="flex items-center">
+                            <div class="bg-emerald-700 text-eco-accent p-2 rounded-lg mr-4 text-xl">🧱</div>
+                            <div>
+                                <h5 class="font-bold text-gray-50">New Battery Production</h5>
+                                <p class="text-sm text-gray-400">Mandating minimum recycled content.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detail View -->
+                <div class="bg-app-bg p-8 rounded-2xl flex flex-col justify-center border border-gray-700">
+                    <div id="circular-detail-icon" class="text-4xl mb-4 text-eco-accent">📜</div>
+                    <h5 id="circular-detail-title" class="text-xl font-bold text-eco-accent mb-2">Digital Product Passports</h5>
+                    <p id="circular-detail-desc" class="text-gray-300 text-sm leading-relaxed mb-4"></p>
+                    <div id="circular-targets" class="text-xs font-semibold uppercase tracking-wide text-gray-400 mt-auto"></div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-surface-bg text-gray-400 py-8 mt-12 border-t border-energy-accent shadow-lg shadow-energy-accent/10">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="mb-2 text-sm">
+                Integrated Battery Strategy Dashboard: A comprehensive view of material science and policy response.
+            </p>
+            <p class="text-xs text-gray-500">
+                Created by Mohamed Mahzoul
+            </p>
+        </div>
+    </footer>
+    
+    <!-- JavaScript Logic -->
+    <script>
+        // --- Gemini API Configuration ---
+        const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=";
+        const API_KEY = ""; // Canvas runtime provides the key
+
+        // --- Exponential Backoff Fetch ---
+        async function fetchWithBackoff(url, options, maxRetries = 5) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url + API_KEY, options);
+                    if (!response.ok) {
+                        if (response.status === 429 && i < maxRetries - 1) {
+                            const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue;
+                        }
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        throw error;
+                    }
+                }
+            }
+        }
+
+        // =========================================================================================
+        // GLOBAL VARIABLE DECLARATIONS (FIX: Removed 'var' and consolidated to window object)
+        // =========================================================================================
+        // These declarations create properties on the window object (global scope) without 'var' or 'let' 
+        // to prevent redeclaration errors when the script re-runs.
+        
+        plotContainer = null;
+        flowInterval = null;
+        flowDirection = 'discharge'; 
+
+        // State variables
+        activeCrm = 'lithium';
+        activeCrmTab = 'role'; 
+        
+        // Flow animation variables
+        flowAnimationId = null;
+        ions = [];
+        ionTravelTime = 3000; // Time for one ion to cross
+        ionLaunchInterval = 800; // Launch a new ion every 0.8s
+        lastLaunchTime = 0;
+        flowStartTime = 0;
+
+
+        const APP_DATA = (function() {
+            // Atom Colors for Plotly (RGB strings or CSS colors)
+            const PLOTLY_ATOM_COLORS = {
+                Li: 'rgb(34, 211, 238)', // Cyan (Lithium)
+                C: 'rgb(75, 85, 99)',    // Gray (Carbon/Graphite)
+                O: 'rgb(255, 65, 54)',   // Red (Oxygen)
+                Co: 'rgb(128, 0, 128)',  // Purple (Cobalt)
+                Ni: 'rgb(0, 128, 0)',    // Green (Nickel)
+                S: 'rgb(255, 255, 0)'    // Yellow (Sulfur)
+            };
+            
+            // Model data structured for Plotly 3D scatter trace
+            const PLOTLY_MODELS = {
+                'lithium': {
+                    atoms: [
+                        { type: 'C', x: 0, y: 0, z: 0 }, { type: 'O', x: 1.5, y: 0, z: 0 },
+                        { type: 'O', x: -0.75, y: 1.3, z: 0 }, { type: 'O', x: -0.75, y: -1.3, z: 0 },
+                        { type: 'Li', x: 3.5, y: 2.5, z: 2.5, label: 'Li⁺' },
+                        { type: 'Li', x: -3.5, y: -2.5, z: -2.5, label: 'Li⁺' },
+                    ],
+                    bonds: [ [0, 1], [0, 2], [0, 3] ],
+                    name: 'Li₂CO₃'
+                },
+                'cobalt': { 
+                    atoms: [
+                        { type: 'Co', x: 0, y: 0, z: 0 }, { type: 'O', x: 2, y: 0, z: 0 },
+                        { type: 'O', x: -1, y: 1.73, z: 0 }, { type: 'Co', x: 0, y: 0, z: 3.5 }, 
+                        { type: 'O', x: 2, y: 0, z: 3.5 }, { type: 'O', x: -1, y: 1.73, z: 3.5 },
+                    ],
+                    bonds: [ [0, 1], [0, 2], [3, 4], [3, 5], [0, 3] ],
+                    name: 'CoO₂'
+                },
+                'nickel': {
+                    atoms: [
+                        { type: 'S', x: 0, y: 0, z: 0 }, { type: 'O', x: 1.5, y: 0, z: 0 },
+                        { type: 'O', x: -1.5, y: 0, z: 0 }, { type: 'O', x: 0, y: 1.5, z: 1 },
+                        { type: 'O', x: 0, y: -1.5, z: -1 }, { type: 'Ni', x: 4, y: 0, z: 0, label: 'Ni²⁺' },
+                    ],
+                    bonds: [ [0, 1], [0, 2], [0, 3], [0, 4] ],
+                    name: 'NiSO₄'
+                },
+                'graphite': { 
+                    atoms: [
+                        { type: 'C', x: 0, y: 0, z: 0 }, { type: 'C', x: 2.5, y: 0, z: 0 },
+                        { type: 'C', x: 1.25, y: 2.16, z: 0 }, { type: 'C', x: 3.75, y: 2.16, z: 0 },
+                        { type: 'C', x: 0, y: 0, z: 4 }, { type: 'C', x: 2.5, y: 0, z: 4 },
+                    ],
+                    bonds: [ [0, 1], [0, 2], [1, 3], [2, 3], [0, 4], [1, 5] ],
+                    name: 'Graphite'
+                }
+            };
+
+            const crmData = {
+                lithium: {
+                    element: "Lithium (Li)", icon: "⚛️", color: "energy-accent",
+                    role: { title: "The Heart of the Battery", text: "Lithium ions (Li+) are the mobile charge carriers. They move from the cathode to the anode during charging, and back again during discharge. The supply of lithium dictates the number of available ions and thus, the battery's energy content." },
+                    criticality: { title: "High Demand, Concentrated Extraction", text: "<span class='font-semibold text-critical-red'>Criticality:</span> Demand is skyrocketing due to EV adoption. <span class='font-semibold'>Geopolitics:</span> Production is highly concentrated in a few regions, primarily Australia (hard rock) and the 'Lithium Triangle' (Chile, Argentina, Bolivia - brine). Any disruption creates price volatility." },
+                    source: { title: "Brine or Hard Rock Mining", text: "<span class='font-semibold'>Source:</span> Extracted from either Salar Brine (evaporation process, high water use) or Spodumene Hard Rock (energy-intensive mining). <span class='font-semibold'>Processing:</span> Both pathways require chemical refinement to produce battery-grade Lithium Carbonate or Hydroxide." },
+                    impact: { 
+                        title: "High Carbon & Water Footprint", 
+                        desc: "<span class='font-semibold text-red-400'>Environmental Impact:</span> Massive water consumption in brine extraction. High energy consumption (natural gas) for hard rock processing.", 
+                        compound: "Carbonate de Lithium (Li<sub>2</sub>CO<sub>3</sub>) / Hydroxyde de Lithium (LiOH)", 
+                        icon: "💧", modelKey: 'lithium'
+                    }
+                },
+                cobalt: {
+                    element: "Cobalt (Co)", icon: "🛡️", color: "critical-red",
+                    role: { title: "Stabilizing the Cathode", text: "Cobalt is essential for maintaining the structural integrity of the cathode (NMC chemistry). It prevents the material from collapsing during repeated charge/discharge cycles, improving safety and longevity." },
+                    criticality: { title: "Extreme Geopolitical Concentration", text: "<span class='font-semibold text-critical-red'>Criticality:</span> Its supply is extremely concentrated. Over 70% of global Cobalt mining comes from the Democratic Republic of Congo (DRC), and the majority of refining is done in China. This creates massive geopolitical and ethical sourcing risks." },
+                    source: { title: "Byproduct of Copper and Nickel", text: "<span class='font-semibold'>Source:</span> Cobalt is rarely mined on its own; it's typically a byproduct of copper or nickel mining. <span class='font-semibold'>Processing:</span> Requires complex hydrometallurgical refining to separate it from host metals before being converted into battery-grade precursors." },
+                    impact: { 
+                        title: "Toxicity & Local Impact", 
+                        desc: "<span class='font-semibold text-red-400'>Environmental Impact:</span> Toxicity to human health and the local environment due to acid mine drainage. High carbon footprint from refining.", 
+                        compound: "Oxyde de Cobalt (CoO<sub>2</sub>)", 
+                        icon: "☣️", modelKey: 'cobalt'
+                    }
+                },
+                nickel: {
+                    element: "Nickel (Ni)", icon: "📈", color: "energy-accent",
+                    role: { title: "Boosting Energy Density", text: "In cathode materials (like NMC 811), replacing Cobalt with Nickel significantly increases the cell's energy density, leading to longer EV range. The industry trend is to increase the nickel content." },
+                    criticality: { title: "Surging Demand for High-Density Batteries", text: "<span class='font-semibold text-critical-red'>Criticality:</span> Demand for high-purity, battery-grade Nickel is surging far faster than traditional stainless steel demand. <span class='font-semibold'>Geopolitics:</span> Production is geographically diverse but volatile, with major sources in Indonesia, Russia, and Canada." },
+                    source: { title: "Sulfide and Laterite Ores", text: "<span class='font-semibold'>Source:</span> Obtained from two main ore types: Sulfide ores (processed via smelting) and Laterite ores (processed via the costly and complex High-Pressure Acid Leach, or HPAL, method to reach battery-grade purity)." },
+                    impact: { 
+                        title: "CO₂ Emissions from Processing", 
+                        desc: "<span class='font-semibold text-red-400'>Environmental Impact:</span> Extraction from laterite ores via the HPAL process is very energy-intensive and generates significant emissions.", 
+                        compound: "Sulfate de Nickel (NiSO<sub>4</sub>)", 
+                        icon: "💨", modelKey: 'nickel'
+                    }
+                },
+                graphite: {
+                    element: "Graphite (C)", icon: "⬛", color: "critical-red",
+                    role: { title: "The Anode Host Structure", text: "Graphite is the main material of the anode, forming the host structure (like layers in a deck of cards) where Lithium ions are reversibly stored during the charging process. It must be highly pure." },
+                    criticality: { title: "Processing Chokepoint", text: "<span class='font-semibold text-critical-red'>Criticality:</span> High-purity natural flake graphite is a CRM. <span class='font-semibold'>Geopolitics:</span> China currently dominates both the natural graphite mining and the entire supply chain for synthetic graphite and processing/spheronization." },
+                    source: { title: "Natural Flake or Synthetic", text: "<span class='font-semibold'>Source:</span> Natural Graphite is mined (China, Brazil, Mozambique). Synthetic Graphite is produced by graphitizing petroleum coke or coal tar pitch at extremely high temperatures (up to 3,000°C). <span class='font-semibold'>Processing:</span> Natural graphite requires spheronization and purification." },
+                    impact: { 
+                        title: "Synthetic Energy Intensity", 
+                        desc: "<span class='font-semibold text-red-400'>Environmental Impact:</span> Synthetic graphite production is extremely energy-intensive (graphitization at 3000°C), leading to a high carbon footprint if electricity is not green.", 
+                        compound: "Carbone (C) sous forme cristalline (Graphite)", 
+                        icon: "🔥", modelKey: 'graphite'
+                    }
+                }
+            };
+
+            const componentData = {
+                cathode: {
+                    title: "Cathode (Positive Electrode)", desc: "The cathode determines the battery's voltage and capacity. During discharge, Lithium ions are released from the cathode, travel through the electrolyte, and embed in the anode.", icon: "➕",
+                    materials: ["Lithium Nickel Manganese Cobalt Oxide (NMC) - High performance/density.", "Lithium Iron Phosphate (LFP) - Lower cost, better safety/longevity.", "Aluminum - Current collector."]
+                },
+                anode: {
+                    title: "Anode (Negative Electrode)", desc: "The anode stores Lithium ions when the battery is charged. Its structure must be layered to allow Li+ ions to enter and exit efficiently without degrading the material.", icon: "➖",
+                    materials: ["Graphite (Natural or Synthetic) - Primary component, low cost.", "Silicon - Emerging material used to boost capacity.", "Copper - Current collector."]
+                },
+                separator: {
+                    title: "Separator & Electrolyte", desc: "The separator is a thin, porous polymer film that physically isolates the anode and cathode to prevent a short circuit. The electrolyte is the liquid medium (Lithium salts dissolved in organic solvents) that facilitates ion movement.", icon: "↔️",
+                    materials: ["Electrolyte: Lithium Hexafluorophosphate (LiPF6) in organic solvents.", "Separator: Polyethylene (PE) or Polypropylene (PP) membrane."]
+                }
+            };
+            
+            const circularData = {
+                reuse: {
+                    title: "Digital Product Passports (DPP)", desc: "Tracks State of Health (SoH) and provenance. Retired EV batteries often retain 75-80% capacity. DPPs provide the data confidence needed to sell these into second-life grid storage markets.", icon: "📜",
+                    targets: "Strategic Tool"
+                },
+                recycling: {
+                    title: "Enhanced Recycling & Recovery Targets (2030)", desc: "Mandated standards to ensure batteries are designed for easy disassembly. This improves the efficiency of recovering critical minerals.", icon: "🛠️",
+                    targets: "Mandatory Recovery: Lithium (80%), Cobalt (95%), Nickel (95%)"
+                },
+                content: {
+                    title: "Recycled Content Targets", desc: "Binding targets force the creation of a market for secondary raw materials, closing the loop. Requires minimum percentage of recycled content in new batteries.", icon: "🎯",
+                    targets: "Initial Recycled Content: Li (6%), Co (16%), Ni (16%)"
+                }
+            };
+
+            return { PLOTLY_ATOM_COLORS, PLOTLY_MODELS, crmData, componentData, circularData };
+        })();
+        
+        // =========================================================================================
+        // PLOTLY 3D MODEL LOGIC
+        // =========================================================================================
+        function cleanupPlotly() {
+            if (plotContainer) {
+                Plotly.purge(plotContainer);
+                plotContainer.remove();
+                plotContainer = null;
+            }
+        }
+        
+        function createPlotly3DModel(modelKey) {
+            cleanupPlotly();
+            
+            const modelData = APP_DATA.PLOTLY_MODELS[modelKey];
+            const detailPanel = document.getElementById('crm-content').parentNode;
+            
+            plotContainer = document.createElement('div');
+            plotContainer.id = 'model-container';
+            plotContainer.classList.add('mt-4'); 
+            
+            // Insert the Plotly container into the DOM where needed
+            detailPanel.insertBefore(plotContainer, document.getElementById('analyze-btn'));
+            
+            const atomData = modelData.atoms;
+            
+            // 1. Atoms Trace (Scatter 3D)
+            const atomsTrace = {
+                x: atomData.map(a => a.x),
+                y: atomData.map(a => a.y),
+                z: atomData.map(a => a.z),
+                mode: 'markers+text',
+                type: 'scatter3d',
+                name: modelData.name,
+                marker: {
+                    size: 15,
+                    color: atomData.map(a => APP_DATA.PLOTLY_ATOM_COLORS[a.type]),
+                    opacity: 1,
+                    line: { color: 'rgba(255, 255, 255, 0.5)', width: 1 }
+                },
+                text: atomData.map(a => a.type + (a.label || '')),
+                textposition: 'middle center',
+                textfont: {
+                    color: 'white',
+                    size: 14
+                },
+                hoverinfo: 'text'
+            };
+
+            // 2. Bonds Trace (Lines between bonded atoms)
+            const bondLines = { x: [], y: [], z: [], mode: 'lines', type: 'scatter3d', showlegend: false, hoverinfo: 'none', line: { color: '#aaaaaa', width: 5 } };
+            
+            modelData.bonds.forEach(([i1, i2]) => {
+                bondLines.x.push(atomData[i1].x, atomData[i2].x, null);
+                bondLines.y.push(atomData[i1].y, atomData[i2].y, null);
+                bondLines.z.push(atomData[i1].z, atomData[i2].z, null);
+            });
+
+            const layout = {
+                height: 300,
+                scene: {
+                    xaxis: { visible: false },
+                    yaxis: { visible: false },
+                    zaxis: { visible: false },
+                    aspectmode: 'data',
+                    camera: {
+                        up: { x: 0, y: 0, z: 1 },
+                        center: { x: 0, y: 0, z: 0 },
+                        eye: { x: 1.5, y: 1.5, z: 1.5 }
+                    }
+                },
+                margin: { l: 0, r: 0, b: 0, t: 0 },
+                paper_bgcolor: '#111827',
+                plot_bgcolor: '#111827',
+                showlegend: false,
+                hovermode: false
+            };
+
+            Plotly.newPlot(plotContainer, [bondLines, atomsTrace], layout, { displayModeBar: false, responsive: true });
+        }
+
+
+        // =========================================================================================
+        // GEMINI API CALLS
+        // =========================================================================================
+
+        window.handleGlobalSearch = async function() {
+            const input = document.getElementById('global-search-input');
+            const chatWindow = document.getElementById('search-results-chat');
+            const spinner = document.getElementById('search-spinner');
+            const button = document.getElementById('global-search-btn');
+            const query = input.value.trim();
+
+            if (!query) return;
+
+            // 1. Display user query
+            const userMsg = document.createElement('div');
+            userMsg.className = 'chat-message user-query text-sm';
+            userMsg.textContent = query;
+            chatWindow.appendChild(userMsg);
+            input.value = '';
+
+            // 2. Add AI loading indicator
+            const loadingMsg = document.createElement('div');
+            loadingMsg.className = 'chat-message ai-response text-sm';
+            loadingMsg.innerHTML = '<div class="animate-pulse">Assistant is thinking...</div>';
+            chatWindow.appendChild(loadingMsg);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            
+            // 3. Show Loading State
+            button.disabled = true;
+            spinner.classList.remove('hidden');
+
+            // 4. Prepare Prompt
+            const systemPrompt = `You are the primary Strategic Assistant for this dashboard. The user is asking a direct question. Answer concisely and conversationally in English. Use the Google Search tool ONLY IF the question requires external or real-time data (like news, prices, or YouTube videos). Otherwise, use your internal knowledge about materials, CRMA, and battery strategy.`;
+            const userQuery = `${query}`;
+            
+            const payload = {
+                contents: [{ role: "user", parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                tools: [{ "google_search": {} }],
+            };
+
+            // 5. API Call
+            try {
+                const response = await fetchWithBackoff(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const candidate = response.candidates?.[0];
+                const text = candidate?.content?.parts?.[0]?.text || "Sorry, I couldn't find an answer or generate a response.";
+                
+                let sourcesHtml = '';
+                const groundingMetadata = candidate?.groundingMetadata;
+
+                if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                    const sources = groundingMetadata.groundingAttributions
+                        .map(attribution => ({
+                            uri: attribution.web?.uri,
+                            title: attribution.web?.title,
+                        }))
+                        .filter(source => source.uri && source.title);
+
+                    if (sources.length > 0) {
+                        sourcesHtml = `<div class="mt-3 pt-3 border-t border-gray-600">
+                            <h6 class="font-bold text-geo-accent mb-1 text-xs">Relevant Links / Videos:</h6>
+                            <ul class="space-y-1">` +
+                            sources.map(s => {
+                                const isYouTube = s.uri.includes('youtube.com');
+                                const icon = isYouTube ? '▶️' : '🔗';
+                                return `<li>${icon} <a href="${s.uri}" target="_blank" class="text-energy-accent hover:underline">${s.title}</a></li>`;
+                            }).join('') +
+                            `</ul></div>`;
+                    }
+                }
+
+                // 6. Update UI
+                loadingMsg.innerHTML = text.replace(/\n/g, '<br>') + sourcesHtml;
+
+            } catch (error) {
+                loadingMsg.innerHTML = `Error: Unable to connect to the assistant. Please check your network.`;
+            } finally {
+                // 7. Reset Loading State
+                button.disabled = false;
+                spinner.classList.add('hidden');
+                chatWindow.scrollTop = chatWindow.scrollHeight;
+            }
+        }
+
+
+        async function analyzeCriticality() {
+            const material = activeCrm;
+            const resultDiv = document.getElementById('analysis-result');
+            const spinner = document.getElementById('analyze-spinner');
+            const button = document.getElementById('analyze-btn');
+
+            // 1. Show Loading State
+            button.disabled = true;
+            spinner.classList.remove('hidden');
+            resultDiv.classList.add('hidden');
+            resultDiv.innerHTML = '';
+            
+            // 2. Prepare Prompt
+            const data = APP_DATA.crmData[material];
+            const context = `Material: ${data.element}. Role: ${data.role.text}. Criticality: ${data.criticality.text}. Source: ${data.source.text}. Environmental Impact Summary: ${data.impact.desc}. Key Compound for Substitution: ${data.impact.compound}.`;
+            
+            const systemPrompt = "Act as a geopolitical and battery supply chain analyst. Based ONLY on the provided context, summarize the key material risks (geopolitical, scarcity, ethical, and environmental impact) in a concise, bulleted list suitable for a high-level briefing. Response must be in English.";
+            const userQuery = `Analyze the critical risks for the following material using the provided context: ${context}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            // 3. API Call
+            try {
+                const response = await fetchWithBackoff(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const text = response.candidates?.[0]?.content?.parts?.[0]?.text || "Error during analysis.";
+                
+                // 4. Update UI
+                resultDiv.innerHTML = text.replace(/\n/g, '<br>'); // Preserve line breaks
+                resultDiv.classList.remove('hidden');
+
+            } catch (error) {
+                resultDiv.innerHTML = `Error: Unable to analyze criticality. (${error.message})`;
+                resultDiv.classList.remove('hidden');
+            } finally {
+                // 5. Reset Loading State
+                button.disabled = false;
+                spinner.classList.add('hidden');
+            }
+        }
+
+        async function brainstormStrategy() {
+            const selectedMaterial = document.getElementById('material-select').value;
+            const resultDiv = document.getElementById('brainstorm-result');
+            const spinner = document.getElementById('brainstorm-spinner');
+            const button = document.getElementById('brainstorm-btn');
+
+            // 1. Show Loading State
+            button.disabled = true;
+            spinner.classList.remove('hidden');
+            resultDiv.classList.add('hidden');
+            resultDiv.innerHTML = '';
+
+            // 2. Prepare Prompt
+            const context = `CRMA Targets: 10% annual domestic extraction needs. 40% annual domestic processing needs. Target Material: ${selectedMaterial}.`;
+            
+            const systemPrompt = "Act as an industrial policy consultant. Generate strategy suggestions to achieve the CRMA localization goals (10% Extraction, 40% Processing) for the Target Material. Propose 3 policy ideas (e.g., tax incentives) and 3 R&D/Technology ideas (e.g., extraction processes). Format the response in Markdown with clear titles and use the English language.";
+            const userQuery = `Propose a concrete strategy to achieve the CRMA localization targets for ${selectedMaterial}.`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            // 3. API Call
+            try {
+                const response = await fetchWithBackoff(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                let text = response.candidates?.[0]?.content?.parts?.[0]?.text || "Error during strategy brainstorming.";
+                
+                // 4. Update UI
+                text = text.replace(/### (.*)/g, '<h6 class="text-md font-bold text-geo-accent mt-3">$1</h6>');
+                text = text.replace(/\* (.*)/g, '<li class="ml-4 list-disc">$1</li>');
+                text = text.replace(/\n/g, '<br>');
+                
+                resultDiv.innerHTML = text;
+                resultDiv.classList.remove('hidden');
+
+            } catch (error) {
+                resultDiv.innerHTML = `Error: Unable to start brainstorming. (${error.message})`;
+                resultDiv.classList.remove('hidden');
+            } finally {
+                // 5. Reset Loading State
+                button.disabled = false;
+                spinner.classList.add('hidden');
+            }
+        }
+
+        // =========================================================================================
+        // LI-ION SIMULATION LOGIC (ENHANCED 2D FLOW)
+        // =========================================================================================
+        
+        // Initializer for ions (called once on window.onload)
+        function initializeLiIons() {
+            const container = document.getElementById('battery-cell-container');
+            container.querySelectorAll('.li-ion').forEach(ion => ion.remove());
+            ions = [];
+            
+            for (let i = 0; i < 15; i++) {
+                const ion = document.createElement('div');
+                ion.className = 'li-ion';
+                ion.dataset.progress = 0; // 0 to 1
+                ion.style.top = `${45 + Math.random() * 180}px`;
+                ion.style.left = `150px`; // Start center
+                ion.style.opacity = 0;
+                container.appendChild(ion);
+                ions.push(ion);
+            }
+        }
+
+        // Logic to stop the animation
+        function resetFlow() {
+            if (flowAnimationId) {
+                cancelAnimationFrame(flowAnimationId);
+                flowAnimationId = null;
+            }
+            if (flowInterval) {
+                clearInterval(flowInterval);
+                flowInterval = null;
+            }
+
+            // Reset UI and ions
+            document.getElementById('e-flow-indicator').style.opacity = 0;
+            document.getElementById('battery-cell-container').querySelectorAll('.li-ion').forEach(ion => {
+                ion.style.opacity = 0;
+                ion.dataset.progress = 0;
+            });
+
+            const button = document.getElementById('charge-toggle');
+            const status = document.getElementById('charge-status');
+            button.innerHTML = `▶️ Start Discharge (Energy Production)`;
+            status.innerHTML = "Simulation stopped. Click to start discharge.";
+            button.onclick = () => startFlow('discharge');
+        }
+
+        // Logic to start the flow (Made globally accessible via 'window')
+        window.startFlow = function(direction) {
+            // If running, stop it first before reversing/restarting
+            if (flowAnimationId) {
+                if (direction === flowDirection) {
+                    // Clicking the button while running stops the flow
+                    resetFlow();
+                    return;
+                } else {
+                    // Reverse flow direction
+                    flowDirection = direction;
+                    flowStartTime = performance.now();
+                    document.getElementById('charge-toggle').innerHTML = "⏹️ Stop Simulation";
+                    
+                    const isDischarging = (flowDirection === 'discharge');
+                    document.getElementById('charge-status').innerHTML = `Flow: <span class='${isDischarging ? 'text-red-400' : 'text-energy-accent'} font-bold'>${isDischarging ? 'Discharge (Li+ Anode -> Cathode)' : 'Charge (Li+ Cathode -> Anode)'}</span>`;
+                    
+                    // Immediately reverse electron glow direction
+                    document.getElementById('e-flow-indicator').style.background = `linear-gradient(to ${isDischarging ? 'left' : 'right'}, transparent, #34d399, transparent)`;
+
+                    return;
+                }
+            }
+            
+            // Setup initial state for new start
+            flowDirection = direction;
+            flowStartTime = performance.now();
+            lastLaunchTime = flowStartTime;
+            
+            const isDischarging = (flowDirection === 'discharge');
+            document.getElementById('e-flow-indicator').style.background = `linear-gradient(to ${isDischarging ? 'left' : 'right'}, transparent, #34d399, transparent)`;
+            document.getElementById('e-flow-indicator').style.opacity = 1;
+            document.getElementById('charge-toggle').innerHTML = "⏹️ Stop Simulation";
+            
+            // Reset ion positions and visibility for new launch
+            ions.forEach(ion => { ion.dataset.progress = 1.0; ion.style.opacity = 0; });
+            
+            // Start the animation loop
+            animateFlow(flowStartTime);
+        }
+
+        // Animation Frame Loop
+        function animateFlow(currentTime) {
+            flowAnimationId = requestAnimationFrame(animateFlow);
+
+            const isDischarging = (flowDirection === 'discharge');
+            const startX = 50; // Inside Anode
+            const endX = 350;  // Inside Cathode
+            const distance = endX - startX;
+
+            // 1. Launch New Ion
+            if (currentTime - lastLaunchTime > ionLaunchInterval) {
+                const availableIons = ions.filter(ion => parseFloat(ion.dataset.progress) >= 1.0);
+                if (availableIons.length > 0) {
+                    const ion = availableIons[0];
+                    ion.dataset.progress = 0;
+                    ion.style.opacity = 1;
+                    ion.style.left = `${isDischarging ? startX : endX}px`;
+                    ion.style.top = `${45 + Math.random() * 180}px`; 
+                }
+                lastLaunchTime = currentTime;
+            }
+
+            // 2. Update Ion Positions
+            ions.forEach(ion => {
+                let progress = parseFloat(ion.dataset.progress);
+
+                if (progress < 1.0) {
+                    const deltaTime = currentTime - (ion.dataset.lastTime ? parseFloat(ion.dataset.lastTime) : currentTime); 
+                    progress += deltaTime / ionTravelTime;
+                    
+                    if (progress >= 1.0) {
+                        progress = 1.0;
+                        ion.style.opacity = 0; 
+                    }
+
+                    const currentX = isDischarging ? 
+                        startX + distance * progress :
+                        endX - distance * progress;
+
+                    ion.style.left = `${currentX}px`;
+                    ion.dataset.progress = progress;
+                }
+                ion.dataset.lastTime = currentTime;
+            });
+        }
+
+
+        window.showComponentDetail = function(key) {
+            // Ensure flow is stopped when focusing on a component
+            resetFlow();
+            const components = ['cathode', 'anode', 'separator'];
+            components.forEach(comp => {
+                const el = document.getElementById(`comp-${comp}`);
+                const data = APP_DATA.componentData[comp];
+                if (key === comp) {
+                    el.style.boxShadow = 'inset 0 0 15px #22d3ee';
+                    el.style.zIndex = '30';
+                } else {
+                    el.style.boxShadow = 'none';
+                    el.style.zIndex = '10';
+                }
+            });
+            const data = APP_DATA.componentData[key];
+            document.getElementById('comp-title').innerHTML = `<span id="comp-icon" class="text-2xl mr-2 text-energy-accent">${data.icon}</span> ${data.title}`;
+            document.getElementById('comp-desc').innerText = data.desc;
+            const materialsList = document.getElementById('comp-materials');
+            materialsList.innerHTML = data.materials.map(m => `<li>${m}</li>`).join('');
+        }
+
+        window.showCrmDetail = function(key) {
+            activeCrm = key;
+            ['lithium', 'cobalt', 'nickel', 'graphite'].forEach(k => {
+                const card = document.getElementById(`crm-${k}`);
+                if (k === key) {
+                    card.classList.add('card-active');
+                } else {
+                    card.classList.remove('card-active');
+                }
+            });
+            const data = APP_DATA.crmData[key];
+            document.getElementById('crm-detail-element').innerText = data.element;
+            document.getElementById('crm-detail-icon').innerText = data.icon;
+            document.getElementById('crm-detail-icon').className = `text-3xl mr-3 text-${data.color}`;
+            switchCrmTab(activeCrmTab);
+            document.getElementById('analysis-result').classList.add('hidden');
+        }
+
+        window.switchCrmTab = function(tab) {
+            activeCrmTab = tab;
+            const tabKeys = ['role', 'criticality', 'source', 'impact'];
+            tabKeys.forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tab) {
+                    btn.className = "px-4 py-2 text-sm font-medium text-energy-accent border-b-2 border-energy-accent";
+                } else {
+                    btn.className = "px-4 py-2 text-sm font-medium text-gray-400 hover:text-gray-200 hover:border-b-2 hover:border-gray-600";
+                }
+            });
+            const material = APP_DATA.crmData[activeCrm];
+            const content = material[tab];
+            
+            if (tab === 'impact') {
+                 // Initialize 3D model (Plotly)
+                 const modelKey = content.modelKey;
+                 
+                 document.getElementById('crm-content').innerHTML = `
+                    <h4 class="text-lg font-semibold text-red-400 mb-2 flex items-center">
+                        <span class="text-2xl mr-2">${content.icon}</span> ${content.title}</h4>
+                    <p class="mb-4">${content.desc}</p>
+                    
+                    <div id="model-container"></div> <!-- Placeholder for the 3D canvas -->
+
+                    <div class="mt-4 p-4 border border-red-500 rounded-lg bg-red-900/30 shadow-lg">
+                        <h5 class="font-bold text-red-400 mb-2 uppercase tracking-wider">CRITICAL CHEMICAL COMPOUND:</h5>
+                        <p class="text-3xl font-mono text-energy-accent break-all">${content.compound}</p>
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-gray-700">
+                        <h5 class="font-semibold text-gray-300">Reason for Substitution:</h5>
+                        <p class="text-xs text-gray-400">To propose an alternative, you must find a substance with similar characteristics to the key compound (e.g., high stability, intercalation capacity) but with a lower carbon footprint or reduced toxicity. This substitution is crucial for achieving carbon neutrality.</p>
+                    </div>
+                `;
+                // Call Plotly after the container is added to the DOM
+                 createPlotly3DModel(modelKey);
+            } else {
+                 // Cleanup 3D model when switching away from 'impact' tab
+                 cleanupPlotly();
+                 document.getElementById('crm-content').innerHTML = `
+                    <h4 class="text-lg font-semibold text-gray-50 mb-2">${content.title}</h4>
+                    <p>${content.text}</p>
+                `;
+            }
+        }
+        
+        window.showCircularDetail = function(key) {
+            ['reuse', 'recycling', 'content'].forEach(k => {
+                const step = document.getElementById(`step-${k}`);
+                if (k === key) {
+                    step.classList.add('step-active');
+                } else {
+                    step.classList.remove('step-active');
+                }
+            });
+
+            const data = APP_DATA.circularData[key];
+            document.getElementById('circular-detail-title').innerText = data.title;
+            document.getElementById('circular-detail-desc').innerText = data.desc;
+            document.getElementById('circular-detail-icon').innerText = data.icon;
+            document.getElementById('circular-targets').innerHTML = `<span class="text-xs font-semibold uppercase tracking-wide text-gray-400">Policy Metric:</span> ${data.targets}`;
+        }
+
+
+        // =========================================================================================
+        // INITIALIZATION
+        // =========================================================================================
+        window.onload = function () {
+            
+            initializeLiIons();
+            resetFlow(); 
+
+            // Initial rendering based on default state
+            showComponentDetail('cathode');
+            showCrmDetail('lithium'); 
+            showCircularDetail('reuse');
+
+            // --- CHART CONFIGURATION (Updated for Dark Mode) ---
+            const chartConfigDefaults = {
+                color: '#d1d5db', 
+                borderColor: '#4b5563', 
+                font: { family: 'Inter', size: 12 },
+                tooltip: { backgroundColor: '#111827', titleColor: '#fff', bodyColor: '#fff' }
+            };
+
+            // 1. Tech Comparison Chart (Grouped Bar)
+            const ctxTech = document.getElementById('techCompareChart').getContext('2d');
+            new Chart(ctxTech, {
+                type: 'bar',
+                data: {
+                    labels: ['Resource Abundance', 'Relative Cost', 'Energy Density'],
+                    datasets: [
+                        {
+                            label: 'Li-ion (NMC) Performance',
+                            data: [4, 5, 9], 
+                            backgroundColor: '#4f46e5',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Na-ion Performance',
+                            data: [10, 8, 4],
+                            backgroundColor: '#fbbf24',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { grid: { color: chartConfigDefaults.borderColor }, ticks: { color: chartConfigDefaults.color } },
+                        y: { 
+                            max: 10, min: 0, stepSize: 2, 
+                            title: { display: true, text: 'Normalized Score (1-10)', color: chartConfigDefaults.color },
+                            grid: { color: chartConfigDefaults.borderColor }, ticks: { color: chartConfigDefaults.color }
+                        }
+                    },
+                    plugins: { legend: { position: 'top', labels: { color: chartConfigDefaults.color } }, tooltip: chartConfigDefaults.tooltip }
+                }
+            });
+
+
+            // 2. Carbon Footprint Chart (Stacked Bar)
+            const ctxCarbon = document.getElementById('carbonChart').getContext('2d');
+            new Chart(ctxCarbon, {
+                type: 'bar',
+                data: {
+                    labels: ['Standard Grid', 'Renewable Sourced'],
+                    datasets: [
+                        {
+                            label: 'Materials & Other (Constant)',
+                            data: [50, 50],
+                            backgroundColor: '#4b5563', 
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Electricity Emissions (Variable)',
+                            data: [50, 5], 
+                            backgroundColor: '#34d399', 
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, grid: { display: false } },
+                        y: { 
+                            stacked: true, title: { display: true, text: 'Relative Emissions (%)', color: chartConfigDefaults.color },
+                            grid: { color: chartConfigDefaults.borderColor }, ticks: { color: chartConfigDefaults.color }
+                        }
+                    },
+                    plugins: { legend: { position: 'bottom', labels: { color: chartConfigDefaults.color } }, tooltip: chartConfigDefaults.tooltip }
+                }
+            });
+
+            // 3. CRMA Gauge Charts (Doughnut)
+            const gaugeOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                animation: { animateRotate: true, duration: 1500 }
+            };
+
+            const createGauge = (id, value, color) => {
+                new Chart(document.getElementById(id).getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Target', 'Remaining'],
+                        datasets: [{
+                            data: [value, 100 - value],
+                            backgroundColor: [color, '#374151'], 
+                            borderWidth: 0
+                        }]
+                    },
+                    options: gaugeOptions
+                });
+            };
+
+            createGauge('gaugeExtraction', 10, '#fbbf24'); 
+            createGauge('gaugeProcessing', 40, '#22d3ee');
+            createGauge('gaugeRecycling', 25, '#34d399');
+        };
+    </script>
+</body>
+</html>
